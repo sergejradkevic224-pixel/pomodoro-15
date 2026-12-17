@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4ef">
+  <meta name="description" content="Простой таймер Pomodoro: сосредоточьтесь на одной задаче, делайте перерывы и следите за прогрессом.">
+  <title>Pomodoro — время для фокуса</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f6f4ef;
+      --card: #fffefa;
+      --ink: #22251f;
+      --muted: #87897f;
+      --line: #e9e7df;
+      --accent: #d95e46;
+      --accent-soft: #f8e9e4;
+      --green: #607f68;
+      --shadow: 0 20px 60px rgba(54, 48, 35, .07);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--ink); background:
+        radial-gradient(ellipse at 50% 42%, rgba(255,255,255,.94), transparent 57%), var(--paper);
+    }
+    button { font: inherit; }
+    .page { width: min(1080px, calc(100% - 40px)); margin: 0 auto; padding: 32px 0 28px; }
+    header { display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 15px; font-weight: 750; letter-spacing: -.3px; }
+    .brand-mark { display:grid; place-items:center; width:34px; height:34px; color:white; background:var(--accent); border-radius:12px; }
+    .brand-mark svg { width:20px; height:20px; }
+    .header-actions { display:flex; gap:10px; }
+    .icon-btn { width:40px; height:40px; display:grid; place-items:center; border:1px solid var(--line); background:rgba(255,254,250,.75); border-radius:13px; color:#5f625a; cursor:pointer; transition:.2s; }
+    .icon-btn:hover { border-color:#c8c5bb; transform:translateY(-1px); }
+    .icon-btn svg { width:18px; height:18px; }
+    main { width:min(660px, 100%); margin:67px auto 0; text-align:center; }
+    .eyebrow { margin:0 0 12px; color:var(--muted); font-size:11px; font-weight:750; letter-spacing:2px; text-transform:uppercase; }
+    h1 { margin:0; font-family: Georgia, "Times New Roman", serif; font-size:clamp(34px, 5vw, 47px); font-weight:500; letter-spacing:-1.6px; }
+    .subtitle { margin:12px 0 28px; color:var(--muted); font-size:14px; }
+    .timer-card { position:relative; padding:30px 32px 27px; background:var(--card); border:1px solid rgba(232,229,219,.9); border-radius:28px; box-shadow:var(--shadow); }
+    .modes { display:inline-flex; gap:5px; padding:5px; background:#f4f2ec; border-radius:13px; }
+    .mode { border:0; padding:9px 14px; color:#77796f; background:transparent; border-radius:9px; font-size:12px; font-weight:700; cursor:pointer; transition:.2s; }
+    .mode:hover { color:var(--ink); }
+    .mode.active { color:var(--ink); background:white; box-shadow:0 2px 6px rgba(40,35,20,.09); }
+    .clock-wrap { position:relative; width:250px; height:250px; margin:22px auto 18px; }
+    .clock { width:100%; height:100%; transform:rotate(-90deg); overflow:visible; }
+    .track, .progress { fill:none; stroke-width:4; }
+    .track { stroke:#f0eee8; }
+    .progress { stroke:var(--accent); stroke-linecap:round; transition:stroke-dashoffset .4s linear, stroke .3s; }
+    .clock-text { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; }
+    .time { font-size:67px; font-variant-numeric:tabular-nums; font-weight:550; letter-spacing:-4px; line-height:1; }
+    .clock-label { margin-top:11px; color:var(--muted); font-size:11px; font-weight:700; letter-spacing:1.25px; text-transform:uppercase; }
+    .controls { display:flex; justify-content:center; align-items:center; gap:12px; }
+    .primary { min-width:150px; height:48px; border:0; color:white; background:var(--accent); border-radius:14px; font-weight:750; cursor:pointer; box-shadow:0 7px 16px rgba(217,94,70,.2); transition:.2s; }
+    .primary:hover { transform:translateY(-2px); filter:brightness(.97); }
+    .secondary { width:46px; height:46px; display:grid; place-items:center; border:1px solid var(--line); background:white; border-radius:14px; color:#62645b; cursor:pointer; }
+    .secondary:hover { background:#f8f7f2; }
+    .secondary svg { width:18px; height:18px; }
+    .cycle { display:flex; justify-content:center; align-items:center; gap:7px; margin-top:21px; color:var(--muted); font-size:12px; }
+    .dots { display:flex; gap:5px; }
+    .dot { width:7px; height:7px; background:#e7e4dc; border-radius:50%; }
+    .dot.done { background:var(--accent); }
+    .summary { display:grid; grid-template-columns:repeat(3, 1fr); margin-top:19px; padding:21px 4px 4px; border-top:1px solid var(--line); }
+    .stat + .stat { border-left:1px solid var(--line); }
+    .stat-value { font-size:21px; font-weight:750; letter-spacing:-.7px; }
+    .stat-label { margin-top:5px; color:var(--muted); font-size:11px; }
+    .focus-note { margin:24px 0 0; color:#82847b; font-family:Georgia,serif; font-size:15px; font-style:italic; }
+    footer { margin-top:62px; color:#a0a197; text-align:center; font-size:11px; }
+    dialog { width:min(420px, calc(100% - 32px)); border:1px solid var(--line); border-radius:20px; padding:25px; color:var(--ink); background:var(--card); box-shadow:0 24px 80px #24201833; }
+    dialog::backdrop { background:#26271f66; backdrop-filter:blur(3px); }
+    .dialog-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+    .dialog-head h2 { margin:0; font-family:Georgia,serif; font-size:24px; font-weight:500; }
+    .close-btn { border:0; background:none; font-size:23px; color:var(--muted); cursor:pointer; }
+    .setting-row { display:flex; align-items:center; justify-content:space-between; padding:13px 0; border-top:1px solid var(--line); font-size:13px; }
+    .setting-row label { font-weight:600; }
+    .setting-row small { display:block; margin-top:3px; color:var(--muted); font-size:11px; }
+    input[type=number] { width:72px; padding:9px; border:1px solid var(--line); border-radius:9px; font:inherit; text-align:center; }
+    .setting-actions { display:flex; align-items:center; justify-content:space-between; margin-top:19px; }
+    .text-btn { padding:9px 0; border:0; color:var(--muted); background:none; font-size:12px; cursor:pointer; }
+    .save-btn { padding:10px 18px; border:0; border-radius:10px; color:white; background:var(--accent); font-weight:700; cursor:pointer; }
+    .toast { position:fixed; left:50%; bottom:24px; z-index:2; padding:12px 18px; color:white; background:#292c26; border-radius:12px; font-size:13px; opacity:0; transform:translate(-50%,12px); pointer-events:none; transition:.25s; }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    @media (max-width:600px) {
+      .page { width:calc(100% - 28px); padding-top:20px; }
+      main { margin-top:46px; }
+      .timer-card { padding:24px 17px 21px; border-radius:23px; }
+      .clock-wrap { width:220px; height:220px; margin:19px auto 17px; }
+      .time { font-size:59px; }
+      .mode { padding:9px 11px; font-size:11px; }
+      .summary { padding-top:17px; }
+      .stat-value { font-size:19px; }
+      footer { margin-top:40px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior:auto !important; transition:none !important; } }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="1.8"/><path d="M12 9v4l2.8 1.7M9 2h6M12 2v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span> pomodoro</div>
+      <div class="header-actions">
+        <button class="icon-btn" id="soundToggle" aria-label="Включить или выключить звук" title="Звук"><svg id="soundIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+        <button class="icon-btn" id="settingsOpen" aria-label="Настройки" title="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z" transform="translate(-1 -1)"/></svg></button>
+      </div>
+    </header>
+    <main>
+      <p class="eyebrow">Маленькими шагами — к большому</p>
+      <h1>Время для фокуса</h1>
+      <p class="subtitle">Выберите одну задачу. Остальное подождёт.</p>
+      <section class="timer-card" aria-label="Таймер Pomodoro">
+        <div class="modes" role="tablist" aria-label="Режим таймера">
+          <button class="mode active" role="tab" aria-selected="true" data-mode="work">Фокус</button>
+          <button class="mode" role="tab" aria-selected="false" data-mode="short">Короткий отдых</button>
+          <button class="mode" role="tab" aria-selected="false" data-mode="long">Длинный отдых</button>
+        </div>
+        <div class="clock-wrap" aria-live="off">
+          <svg class="clock" viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="46"/><circle class="progress" id="progress" cx="50" cy="50" r="46"/></svg>
+          <div class="clock-text"><div class="time" id="time">25:00</div><div class="clock-label" id="clockLabel">Время сосредоточиться</div></div>
+        </div>
+        <div class="controls">
+          <button class="secondary" id="reset" aria-label="Сбросить таймер" title="Сбросить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/></svg></button>
+          <button class="primary" id="toggle">Начать фокус</button>
+          <button class="secondary" id="skip" aria-label="Пропустить интервал" title="Следующий интервал"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 10 7-10 7V5ZM19 5v14"/></svg></button>
+        </div>
+        <div class="cycle"><span>Цикл</span><div class="dots" id="dots" aria-label="Прогресс цикла"></div><span id="cycleText">1 из 4</span></div>
+        <div class="summary" aria-label="Статистика за сегодня">
+          <div class="stat"><div class="stat-value" id="sessions">0</div><div class="stat-label">сессий сегодня</div></div>
+          <div class="stat"><div class="stat-value" id="minutes">0 мин</div><div class="stat-label">в фокусе</div></div>
+          <div class="stat"><div class="stat-value" id="streak">0</div><div class="stat-label">до длинного отдыха</div></div>
+        </div>
+      </section>
+      <p class="focus-note">«Начать — уже половина успеха»</p>
+    </main>
+    <footer>Ваш прогресс сохраняется только в этом браузере</footer>
+  </div>
+  <dialog id="settingsDialog" aria-labelledby="settingsTitle">
+    <form id="settingsForm">
+      <div class="dialog-head"><h2 id="settingsTitle">Настройки таймера</h2><button class="close-btn" type="button" id="settingsClose" aria-label="Закрыть">×</button></div>
+      <div class="setting-row"><div><label for="workLength">Фокус</label><small>минут на одну рабочую сессию</small></div><input id="workLength" type="number" min="1" max="90" value="25" required></div>
+      <div class="setting-row"><div><label for="shortLength">Короткий отдых</label><small>минут между сессиями</small></div><input id="shortLength" type="number" min="1" max="30" value="5" required></div>
+      <div class="setting-row"><div><label for="longLength">Длинный отдых</label><small>после четырёх сессий</small></div><input id="longLength" type="number" min="1" max="60" value="15" required></div>
+      <div class="setting-actions"><button class="text-btn" type="button" id="clearStats">Сбросить статистику</button><button class="save-btn" type="submit">Сохранить</button></div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    (() => {
+      const KEY = 'pomodoro-web-v1';
+      const defaults = { lengths: { work: 25, short: 5, long: 15 }, mode: 'work', remaining: 1500, running: false, endsAt: null, completed: 0, totalFocusMinutes: 0, statsDate: new Date().toLocaleDateString('en-CA'), sound: true };
+      const labels = { work: 'Время сосредоточиться', short: 'Время передохнуть', long: 'Время восстановиться' };
+      const buttons = [...document.querySelectorAll('.mode')];
+      const progress = document.getElementById('progress');
+      const circumference = 2 * Math.PI * 46;
+      let toastTimer;
+      progress.style.strokeDasharray = circumference;
+      function load() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(KEY));
+          if (!saved) return { ...defaults, lengths: { ...defaults.lengths } };
+          const s = { ...defaults, ...saved, lengths: { ...defaults.lengths, ...saved.lengths } };
+          if (s.statsDate !== new Date().toLocaleDateString('en-CA')) { s.completed = 0; s.totalFocusMinutes = 0; s.statsDate = new Date().toLocaleDateString('en-CA'); }
+          if (!['work','short','long'].includes(s.mode)) s.mode = 'work';
+          if (s.running && s.endsAt) s.remaining = Math.max(0, Math.ceil((s.endsAt - Date.now()) / 1000));
+          return s;
+        } catch { return { ...defaults, lengths: { ...defaults.lengths } }; }
+      }
+      let state = load();
+      const persist = () => localStorage.setItem(KEY, JSON.stringify(state));
+      const duration = mode => state.lengths[mode] * 60;
+      const remaining = () => state.running && state.endsAt ? Math.max(0, Math.ceil((state.endsAt - Date.now()) / 1000)) : state.remaining;
+      function render() {
+        const today = new Date().toLocaleDateString('en-CA');
+        if (state.statsDate !== today) { state.completed = 0; state.totalFocusMinutes = 0; state.statsDate = today; persist(); }
+        state.remaining = remaining();
+        const mins = Math.floor(state.remaining / 60).toString().padStart(2, '0');
+        const secs = (state.remaining % 60).toString().padStart(2, '0');
+        document.getElementById('time').textContent = `${mins}:${secs}`;
+        document.title = `${mins}:${secs} · Pomodoro`;
+        document.getElementById('clockLabel').textContent = labels[state.mode];
+        document.getElementById('toggle').textContent = state.running ? 'Пауза' : state.remaining === duration(state.mode) ? (state.mode === 'work' ? 'Начать фокус' : 'Начать отдых') : 'Продолжить';
+        const fraction = Math.min(1, state.remaining / duration(state.mode));
+        progress.style.strokeDashoffset = circumference * (1 - fraction);
+        const color = state.mode === 'work' ? '#d95e46' : '#698675';
+        progress.style.stroke = color;
+        document.documentElement.style.setProperty('--accent', color);
+        buttons.forEach(button => { const active = button.dataset.mode === state.mode; button.classList.toggle('active', active); button.setAttribute('aria-selected', String(active)); });
+        const completedInCycle = state.completed % 4;
+        document.getElementById('dots').innerHTML = Array.from({length:4}, (_, i) => `<span class="dot ${i < completedInCycle ? 'done' : ''}"></span>`).join('');
+        document.getElementById('cycleText').textContent = `${completedInCycle + 1} из 4`;
+        document.getElementById('sessions').textContent = state.completed;
+        document.getElementById('minutes').textContent = `${state.totalFocusMinutes} мин`;
+        document.getElementById('streak').textContent = `${state.completed % 4 === 0 && state.completed > 0 ? 0 : 4 - (state.completed % 4)}`;
+        document.getElementById('soundIcon').style.opacity = state.sound ? '1' : '.4';
+      }
+      function say(message) { const el = document.getElementById('toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600); }
+      function chime() {
+        if (!state.sound) return;
+        try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); [0, .22, .44].forEach((delay, i) => { const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.frequency.value = [660, 784, 988][i]; gain.gain.setValueAtTime(.0001, ctx.currentTime + delay); gain.gain.exponentialRampToValueAtTime(.12, ctx.currentTime + delay + .03); gain.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + delay + .3); osc.connect(gain); gain.connect(ctx.destination); osc.start(ctx.currentTime + delay); osc.stop(ctx.currentTime + delay + .32); }); setTimeout(() => ctx.close(), 1200); } catch { /* Audio is optional. */ }
+      }
+      function notify(message) { if ('Notification' in window && Notification.permission === 'granted') new Notification('Pomodoro', { body: message }); }
+      function finishInterval() {
+        state.running = false; state.endsAt = null; state.remaining = 0;
+        if (state.mode === 'work') {
+          const today = new Date().toLocaleDateString('en-CA');
+          if (state.statsDate !== today) { state.completed = 0; state.totalFocusMinutes = 0; state.statsDate = today; }
+          state.completed += 1;
+          state.totalFocusMinutes += state.lengths.work;
+          const next = state.completed % 4 === 0 ? 'long' : 'short';
+          state.mode = next; state.remaining = duration(next);
+          say(next === 'long' ? 'Четыре сессии позади — время для длинного отдыха!' : 'Отличная работа! Пора немного отдохнуть.');
+          notify(next === 'long' ? 'Вы завершили четыре сессии. Время для длинного отдыха!' : 'Сессия завершена. Пора немного отдохнуть.');
+        } else {
+          state.mode = 'work'; state.remaining = duration('work');
+          say('Перерыв окончен. Готовы к следующему фокусу?'); notify('Перерыв окончен. Время вернуться к фокусу!');
+        }
+        chime(); persist(); render();
+      }
+      function setMode(mode) {
+        if (state.running) { state.running = false; state.endsAt = null; }
+        state.mode = mode; state.remaining = duration(mode); persist(); render();
+      }
+      document.getElementById('toggle').addEventListener('click', async () => {
+        if (state.running) { state.remaining = remaining(); state.running = false; state.endsAt = null; }
+        else {
+          if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch { /* Optional. */ } }
+          state.running = true; state.endsAt = Date.now() + state.remaining * 1000;
+        }
+        persist(); render();
+      });
+      document.getElementById('reset').addEventListener('click', () => { state.running = false; state.endsAt = null; state.remaining = duration(state.mode); persist(); render(); say('Таймер сброшен.'); });
+      document.getElementById('skip').addEventListener('click', () => { if (state.mode === 'work') state.mode = (state.completed + 1) % 4 === 0 ? 'long' : 'short'; else state.mode = 'work'; state.running = false; state.endsAt = null; state.remaining = duration(state.mode); persist(); render(); });
+      buttons.forEach(button => button.addEventListener('click', () => setMode(button.dataset.mode)));
+      document.getElementById('soundToggle').addEventListener('click', () => { state.sound = !state.sound; persist(); render(); say(state.sound ? 'Звук включён.' : 'Звук выключен.'); });
+      const dialog = document.getElementById('settingsDialog');
+      document.getElementById('settingsOpen').addEventListener('click', () => { for (const key of ['work','short','long']) document.getElementById(`${key}Length`).value = state.lengths[key]; dialog.showModal(); });
+      document.getElementById('settingsClose').addEventListener('click', () => dialog.close());
+      dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+      document.getElementById('settingsForm').addEventListener('submit', event => {
+        event.preventDefault();
+        for (const key of ['work','short','long']) state.lengths[key] = Math.min(Number(document.getElementById(`${key}Length`).value), {work:90,short:30,long:60}[key]);
+        state.running = false; state.endsAt = null; state.remaining = duration(state.mode); persist(); render(); dialog.close(); say('Настройки сохранены.');
+      });
+      document.getElementById('clearStats').addEventListener('click', () => { state.completed = 0; state.totalFocusMinutes = 0; state.statsDate = new Date().toLocaleDateString('en-CA'); persist(); render(); say('Статистика за сегодня сброшена.'); });
+      if (state.running && state.remaining <= 0) finishInterval(); else render();
+      setInterval(() => { if (state.running) { if (remaining() <= 0) finishInterval(); else render(); } }, 250);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (state.running && remaining() <= 0) finishInterval(); else render(); } });
+      window.addEventListener('beforeunload', persist);
+    })();
+  </script>
+</body>
+</html>
